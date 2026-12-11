@@ -350,6 +350,8 @@ final class NotchViewModel {
     @ObservationIgnored var onClearFocus: () -> Void = {}
     /// hover 추적 영역을 "마우스가 안에 있음"으로 다시 만든다
     @ObservationIgnored var onResyncTrackingAssumeInside: () -> Void = {}
+    /// hover 추적 영역을 "밖"으로 다시 만든다 (접히는 동안 들어왔다가 노치 밖에 남음)
+    @ObservationIgnored var onResyncTrackingAssumeOutside: () -> Void = {}
     /// 패널을 key로 만든다 (입력창 포커스 전에) (T-004)
     @ObservationIgnored var onFocusInput: () -> Void = {}
     /// 마우스가 지금 패널 안에 있는지 1회 확인 (접힘 완료 시에만 사용)
@@ -652,6 +654,9 @@ final class NotchViewModel {
 
         case .resyncTrackingAssumeInside:
             onResyncTrackingAssumeInside()
+
+        case .resyncTrackingAssumeOutside:
+            onResyncTrackingAssumeOutside()
 
         case .addTodo:
             store.refreshToday()

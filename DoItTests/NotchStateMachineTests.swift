@@ -107,20 +107,57 @@ final class NotchStateMachineTests: XCTestCase {
 
     // MARK: hover
 
-    func testReenterDuringCollapseReexpands() {
+    func testReenterDuringCollapseDoesNotReexpand() {
+        // 2026-12-11 사용자 결정: 한 번 나가서 접히기 시작하면, 접히는 동안 마우스가 지나가도 끝까지 접는다
         var h = Harness()
         h.send(.turnOn); h.peekElapsed(); h.finishCollapse()
         h.send(.mouseEntered)
         XCTAssertEqual(h.mode, .expanded)
         h.send(.mouseExited(spurious: false))
         XCTAssertEqual(h.mode, .idle, "접힘 시작")
-        let staleToken = h.lastCollapseToken!
-        h.send(.mouseEntered)  // 완료 전 재진입
-        XCTAssertEqual(h.mode, .expanded, "다시 펼침")
+        XCTAssertTrue(h.m.isCollapsing)
         let before = h.log.count
-        h.send(.collapseAnimationFinished(token: staleToken))  // 앞선 접힘의 완료 콜백이 늦게 옴
+        h.send(.mouseEntered)  // 접히는 중 실수로 지나감
+        XCTAssertEqual(h.mode, .idle, "다시 펼치지 않음")
+        XCTAssertFalse(h.log[before...].contains(.expand))
+        h.send(.mouseExited(spurious: false))
+        h.send(.mouseEntered)  // 또 지나감
+        XCTAssertEqual(h.mode, .idle)
+        h.finishCollapse()  // 접힘 끝: 마우스는 노치 밖
+        XCTAssertEqual(h.mode, .idle)
+        XCTAssertFalse(h.m.isCollapsing)
+        XCTAssertTrue(h.log[before...].contains(.shrinkFrame))
+        XCTAssertTrue(h.log[before...].contains(.resyncTrackingAssumeOutside), "AppKit의 '안' 판단을 밖으로 맞춤")
+        // 다시 펼치려면 노치에 마우스를 댄다
+        h.send(.mouseEntered)
         XCTAssertEqual(h.mode, .expanded)
+    }
+
+    func testEnteredDuringCollapseAndOnNotchWhenDoneExpands() {
+        // 접히는 동안 들어와 접힌 뒤에도 노치 위에 있으면 노치에 댄 것이므로 펼친다
+        var h = Harness()
+        h.send(.turnOn); h.peekElapsed(); h.finishCollapse()
+        h.send(.mouseEntered); h.send(.mouseExited(spurious: false))
+        h.send(.mouseEntered)
+        XCTAssertEqual(h.mode, .idle)
+        h.mouseOnNotchAfterShrink = true
+        h.finishCollapse()
+        XCTAssertEqual(h.mode, .expanded)
+    }
+
+    func testStaleCollapseFinishIsIgnored() {
+        // 접히는 중 다른 이유(화면 변경)로 세대가 바뀌면 앞선 완료 콜백은 무시, 접히는 중 표시도 풀린다
+        var h = Harness()
+        h.send(.turnOn); h.peekElapsed(); h.finishCollapse()
+        h.send(.mouseEntered); h.send(.mouseExited(spurious: false))
+        let staleToken = h.lastCollapseToken!
+        h.send(.displayChanged)
+        XCTAssertFalse(h.m.isCollapsing)
+        let before = h.log.count
+        h.send(.collapseAnimationFinished(token: staleToken))
         XCTAssertFalse(h.log[before...].contains(.shrinkFrame), "오래된 완료는 프레임을 줄이지 않음")
+        h.send(.mouseEntered)
+        XCTAssertEqual(h.mode, .expanded, "접히는 중이 아니면 일반 규칙대로 펼침")
     }
 
     func testCollapseFinishWithMouseOnNotchReexpands() {

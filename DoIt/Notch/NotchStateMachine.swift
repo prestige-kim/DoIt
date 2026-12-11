@@ -80,6 +80,9 @@ struct NotchStateMachine {
         case resignKey
         /// hover 추적 영역을 "마우스가 안에 있음"으로 다시 만듦 (AppKit의 안/밖 판단을 앱과 맞춤)
         case resyncTrackingAssumeInside
+        /// hover 추적 영역을 "마우스가 밖에 있음"으로 다시 만듦. 접히는 동안 들어왔다가 접힌 뒤 노치 밖에 남은 경우,
+        /// 다음에 노치에 닿을 때 진입 이벤트가 꼭 오게 한다 (2026-12-11)
+        case resyncTrackingAssumeOutside
         /// 할 일 추가 (Enter)
         case addTodo
         /// 현재 상태에 맞는 프레임을 다시 적용 (화면 구성 변경)
@@ -116,6 +119,10 @@ struct NotchStateMachine {
     private(set) var collapsingByEscape = false
     /// 오래된 애니메이션 완료·마우스 확인 결과를 무시하기 위한 세대 번호
     private(set) var generation = 0
+    /// 진행 중인 접힘 애니메이션의 세대 번호 (끝나면 nil). 다른 일로 세대가 바뀌면 저절로 "접히는 중 아님"이 된다
+    private var collapseInProgressToken: Int?
+    /// 접힘 애니메이션이 진행 중인지 (2026-12-11 사용자 결정: 이 동안 마우스가 지나가도 다시 펼치지 않는다)
+    var isCollapsing: Bool { mode == .idle && collapseInProgressToken == generation }
     /// 오래된 미리보기 종료 이벤트를 무시하기 위한 번호 (켜기/끄기마다 바뀜)
     private(set) var peekToken = 0
     /// 이탈 유예 번호 (T-008). 이탈마다 새로 받고, 다시 들어오면 바뀌어 기다리던 접힘이 무시된다
@@ -420,6 +427,12 @@ struct NotchStateMachine {
             note("entered: blocked until exit (after Esc)")
             return
         }
+        if isCollapsing {
+            // 2026-12-11 사용자 결정: 한 번 나가서 접히기 시작하면 끝까지 접는다. 접히는 동안 펼친 크기 프레임을
+            // 실수로 지나가도 다시 펼치지 않는다. 접힌 뒤 노치 위에 있으면 1회 확인(`mouseCheck`)에서 펼친다
+            note("entered during collapse: ignored")
+            return
+        }
         if mode == .idle { expand() }
     }
 
@@ -586,6 +599,7 @@ struct NotchStateMachine {
         }
         generation += 1
         collapsingByEscape = byEscape
+        collapseInProgressToken = generation
         mode = .idle
         effects.append(.startCollapse(token: generation))
     }
@@ -595,6 +609,7 @@ struct NotchStateMachine {
             note("collapse finish ignored: token=\(token) gen=\(generation) mode=\(mode.rawValue)")
             return
         }
+        collapseInProgressToken = nil
         effects.append(.shrinkFrame)
         if returnToOff {
             // 알림에서 펼친 패널이 접힘 → 다시 OFF 규칙 (hover 감지 없음, T-005)
@@ -616,6 +631,7 @@ struct NotchStateMachine {
             note("mouse check ignored: token=\(token) gen=\(generation) mode=\(mode.rawValue)")
             return
         }
+        let enteredDuringCollapse = mouseInside  // AppKit은 "안"으로 알고 있음 (접히는 동안 펼친 크기 프레임에 들어옴)
         mouseInside = inside
         let byEscape = collapsingByEscape
         collapsingByEscape = false
@@ -626,6 +642,10 @@ struct NotchStateMachine {
         } else if inside {
             expand()
         } else {
+            if enteredDuringCollapse {
+                // 줄어든 노치 밖에 있는데 AppKit은 "안"으로 알고 있으면 다음 노치 진입 이벤트가 안 올 수 있다 → 밖으로 맞춘다
+                effects.append(.resyncTrackingAssumeOutside)
+            }
             effects.append(.resignKey)  // 편집 후 미뤄 둔 key 내려놓기
         }
     }

@@ -76,6 +76,9 @@ final class NotchWindowController {
             self.markFrameChange()
             self.trackingView.resetTrackingArea(assumeInside: true)
         }
+        viewModel.onResyncTrackingAssumeOutside = { [weak self] in
+            self?.trackingView.resetTrackingArea(assumeInside: false)
+        }
         viewModel.isMouseInsidePanelNow = { [weak self] in self?.isMouseInsidePanelNow() ?? false }
 
         let center = NotificationCenter.default
