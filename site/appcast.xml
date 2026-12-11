@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
-<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel><item><title>DoIt 1.0.3 업데이트</title><description># 변경 사항
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel><item><title>DoIt 1.0.4 업데이트</title><description># 변경 사항
+- 노치 패널에서 마우스를 빼 패널이 접히기 시작하면, 접히는 동안 마우스가 그 주변을 지나가도 다시 펼쳐지지 않고 끝까지 접힙니다.
+- 다시 펼치려면 노치에 마우스를 올리면 됩니다.
+
+# 확인한 사항
+- 접히는 중 재진입, 접힌 뒤 노치 위 마우스, 화면 변경 중 접힘을 확인하는 자동 테스트를 추가했고 기존 테스트와 함께 통과했습니다.
+- macOS 14 이상을 지원하며 Apple Silicon과 Intel용 코드를 포함합니다.
+
+# 알려진 한계
+- 실제 마우스 움직임에 따른 화면 동작은 자동 테스트로만 확인했습니다. Intel Mac과 실제 LMS 연결은 이번에 직접 실측하지 못했습니다.
+</description><sparkle:version>15</sparkle:version><sparkle:shortVersionString>1.0.4</sparkle:shortVersionString><sparkle:minimumSystemVersion>14.0.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/prestige-kim/DoIt/releases/download/v1.0.4-15/DoIt-1.0.4-15.zip" length="2659432" type="application/octet-stream" sparkle:edSignature="A2ymvFstLpfjaCx5hparzjbABvLztX+k32du3Aiah3OYzuTQdlt6AoVwK0phIUqQ/S0VygR4OYpCPvKOppSCAA==" /></item><item><title>DoIt 1.0.3 업데이트</title><description># 변경 사항
 - 자정이 지난 뒤에도 할 일 입력창의 날짜 버튼과 날짜 선택 달력이 전날로 남아 있던 문제를 고쳤습니다. 이제 날짜가 바뀌면 새 오늘로 맞춰집니다.
 - 직접 고른 다른 날짜(내일, +1주 등)는 날짜가 바뀌어도 그대로 유지됩니다.
 
