@@ -80,6 +80,10 @@ final class NotchWindowController {
             self?.trackingView.resetTrackingArea(assumeInside: false)
         }
         viewModel.isMouseInsidePanelNow = { [weak self] in self?.isMouseInsidePanelNow() ?? false }
+        viewModel.isMissionControlActive = { [weak self] in
+            guard let screen = self?.geometry?.screenFrame else { return false }
+            return MissionControlProbe.isActive(screenSize: screen.size)
+        }
 
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: NSApplication.didChangeScreenParametersNotification,

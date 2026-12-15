@@ -356,6 +356,8 @@ final class NotchViewModel {
     @ObservationIgnored var onFocusInput: () -> Void = {}
     /// 마우스가 지금 패널 안에 있는지 1회 확인 (접힘 완료 시에만 사용)
     @ObservationIgnored var isMouseInsidePanelNow: () -> Bool = { false }
+    /// Mission Control이 열려 있는지 1회 확인 (노치 진입·접힘 시작 때만 사용, 2026-12-15)
+    @ObservationIgnored var isMissionControlActive: () -> Bool = { false }
 
     /// Enter로 받은 제목 (`.addTodo` 실행 때 사용)
     @ObservationIgnored private var pendingTitle = ""
@@ -376,6 +378,12 @@ final class NotchViewModel {
     /// - Parameter windowInfo: 진단용 문자열 (패널 frame, isVisible, 마우스 좌표)
     func mouseEntered(windowInfo: String = "") {
         stateLogger.debug("mouseEntered state=\(self.state.rawValue, privacy: .public) gen=\(self.machine.generation, privacy: .public) mouseInside(before)=\(self.machine.mouseInside, privacy: .public) \(windowInfo, privacy: .public)")
+        // 2026-12-15: Mission Control 안에서는 펼치지 않는다. 그 안에서 창 크기를 바꾸면 시스템이 예전 모습을 다시 그려
+        // 노치가 두 번 열렸다 닫히는 것처럼 보인다 (`MissionControlProbe`). 접힌 상태에서 들어올 때만 확인한다
+        if state == .idle, isMissionControlActive() {
+            stateLogger.debug("mouseEntered ignored: Mission Control is open")
+            return
+        }
         send(.mouseEntered)
     }
 
@@ -615,6 +623,17 @@ final class NotchViewModel {
 
         case .startCollapse(let token):
             stateLogger.debug("collapse gen=\(token, privacy: .public) byEscape=\(self.machine.collapsingByEscape, privacy: .public)")
+            if isMissionControlActive() {
+                // 펼친 채로 Mission Control을 연 경우: 접힘 애니메이션 없이 바로 접는다. 애니메이션 뒤 창 크기를 줄이면
+                // 시스템이 예전 모습을 다시 그려 두 번 접히는 것처럼 보이므로, 창 크기 변경을 한 번만 보이게 한다
+                stateLogger.debug("collapse without animation: Mission Control is open")
+                isContentVisible = false
+                isShapeExpanded = false
+                DispatchQueue.main.async { [weak self] in
+                    self?.send(.collapseAnimationFinished(token: token))
+                }
+                break
+            }
             // 1) 내용이 먼저 흐려지고
             withAnimation(.easeOut(duration: 0.12)) {
                 isContentVisible = false
