@@ -381,7 +381,7 @@ final class NotchViewModel {
         // 2026-12-15: Mission Control 안에서는 펼치지 않는다. 그 안에서 창 크기를 바꾸면 시스템이 예전 모습을 다시 그려
         // 노치가 두 번 열렸다 닫히는 것처럼 보인다 (`MissionControlProbe`). 접힌 상태에서 들어올 때만 확인한다
         if state == .idle, isMissionControlActive() {
-            stateLogger.debug("mouseEntered ignored: Mission Control is open")
+            stateLogger.notice("mouseEntered ignored: Mission Control is open")  // 저장되는 로그: 잘못 막을 때 `log show`로 확인
             return
         }
         send(.mouseEntered)
